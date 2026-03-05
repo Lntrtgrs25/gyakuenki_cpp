@@ -30,6 +30,7 @@
 #include <visualization_msgs/msg/marker_array.hpp>
 
 #include "gyakuenki_cpp/projections/ipm.hpp"
+#include "gyakuenki_cpp/tracking/ekf.hpp"
 #include "gyakuenki_interfaces/msg/projected_object.hpp"
 #include "gyakuenki_interfaces/msg/projected_objects.hpp"
 #include "gyakuenki_interfaces/srv/get_camera_offset.hpp"
@@ -45,9 +46,9 @@ class GyakuenkiCppNode
 {
 public:
   using MarkerArray = visualization_msgs::msg::MarkerArray;
-  using Marker = visualization_m using DetectedObjects = ninshiki_interfaces::msg::DetectedObjects;
-  sgs::msg::Marker;
+  using Marker = visualization_msgs::msg::Marker;
   using DetectedObject = ninshiki_interfaces::msg::DetectedObject;
+  using DetectedObjects = ninshiki_interfaces::msg::DetectedObjects;
   using ProjectedObjects = gyakuenki_interfaces::msg::ProjectedObjects;
   using ProjectedObject = gyakuenki_interfaces::msg::ProjectedObject;
   using GetCameraOffset = gyakuenki_interfaces::srv::GetCameraOffset;
@@ -62,6 +63,7 @@ private:
   std::shared_ptr<tf2_ros::Buffer> tf_buffer;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener;
   std::shared_ptr<gyakuenki_cpp::IPM> ipm;
+  std::shared_ptr<BallTracker> ball_tracker_;
 
   rclcpp::Publisher<MarkerArray>::SharedPtr markers_publisher;
 
@@ -72,12 +74,15 @@ private:
 
   rclcpp::Service<GetCameraOffset>::SharedPtr get_camera_offset_service;
   rclcpp::Service<UpdateCameraOffset>::SharedPtr update_camera_offset_service;
-
-  keisan::ekf_ball ball_ekf_;
-  bool ball_initialized_ = false;
-  rclcpp::Time last_ball_time_;
 };
 
 }  // namespace gyakuenki_cpp
 
 #endif  // GYAKUENKI_CPP__NODE__GYAKUENKI_CPP_NODE_HPP_
+
+// TODO:
+// buat executable baru untuk EKF (cmakelist dan header/cpp file) yang subscribe ke dnn_detection,
+// lalu sorting berdasarkan confidence bola tertinggi
+// terapkan EKF untuk filter posisi x dan y bola
+// pakai .run-ipm lalu cek hasilnya di locomotion ichiro app
+// bikin bayangan prediksi bola yang udah di filter di halaman locomotion berdasarkan fungsi pridict EKF
