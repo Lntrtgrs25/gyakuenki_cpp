@@ -68,7 +68,7 @@ void IPM::load_config(const std::string & path)
   rotation_offset.setRPY(
     camera_offset.roll.radian(), camera_offset.pitch.radian(), camera_offset.yaw.radian());
 
-  nlohmann::json position_offset_section;
+nlohmann::json position_offset_section;
   if (jitsuyo::assign_val(config, "position_offset", position_offset_section)) {
     bool valid_section = true;
     valid_section &= jitsuyo::assign_val(position_offset_section, "x", camera_offset.position.x);
