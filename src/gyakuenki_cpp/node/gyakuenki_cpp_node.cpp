@@ -34,6 +34,7 @@ GyakuenkiCppNode::GyakuenkiCppNode(
   tf_listener = std::make_shared<tf2_ros::TransformListener>(*tf_buffer, node, false);
 
   ipm = std::make_shared<IPM>(node, tf_buffer, tf_listener, config_path);
+  ball_tracker_ = std::make_shared<BallTracker>();
 
   projected_objects_publisher =
     node->create_publisher<ProjectedObjects>("gyakuenki_cpp/projected_objects", 10);
@@ -51,13 +52,13 @@ GyakuenkiCppNode::GyakuenkiCppNode(
     "soccer/ball_detection", 10, [this](const DetectedObject::SharedPtr message) {
       try {
         keisan::Matrix<4, 1> Pc;
-        ProjectedObject projected_ball = this->ipm->map_object(*message, "base_footprint", Pc);
+        ProjectedObject projected_ball =
+          this->ipm->map_object(*message, rclcpp::Time(0), "base_footprint", Pc);
 
         rclcpp::Time now = this->node->now();
+        auto filtered_ball = this->ball_tracker_->process(Pc, projected_ball, now);
 
-        auto filtered_ball = ball_tracker_->process(Pc, projected_ball, node->now());
-
-        projected_ball_publisher->publish(projected_ball);
+        projected_ball_publisher->publish(filtered_ball);
       } catch (std::exception & e) {
         RCLCPP_ERROR(this->node->get_logger(), e.what());
       }
@@ -107,7 +108,7 @@ void GyakuenkiCppNode::publish(const DetectedObjects::SharedPtr & message)
     try {
       keisan::Matrix<4, 1> Pc;
       ProjectedObject projected_object =
-        this->ipm->map_object(detected_object, "base_footprint", Pc);
+        this->ipm->map_object(detected_object, message->header.stamp, "base_footprint", Pc);
 
       projected_objects.projected_objects.push_back(projected_object);
 
